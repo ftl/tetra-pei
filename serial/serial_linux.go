@@ -3,7 +3,10 @@
 package serial
 
 import (
+	"io"
+	"os"
 	"strings"
+	"syscall"
 
 	"github.com/hedhyw/Go-Serial-Detector/pkg/v1/serialdet"
 )
@@ -40,4 +43,25 @@ func FindRadioPortName() (string, error) {
 	}
 
 	return "", NoPEIFound
+}
+
+// setNonblock sets the given device into non-blocking mode
+// jacobsa/go-serial clears O_NONBLOCK in a way that the Go netpoller does not realize it. This leads to Close blocking until the pending Read returns.
+func setNonblock(device io.ReadWriteCloser) error {
+	file, ok := device.(*os.File)
+	if !ok {
+		return nil
+	}
+	conn, err := file.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var nonblockErr error
+	err = conn.Control(func(fd uintptr) {
+		nonblockErr = syscall.SetNonblock(int(fd), true)
+	})
+	if err != nil {
+		return err
+	}
+	return nonblockErr
 }

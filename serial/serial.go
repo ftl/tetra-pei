@@ -48,5 +48,16 @@ func openSerial(portName string) (io.ReadWriteCloser, error) {
 		InterCharacterTimeout: 100,
 	}
 
-	return serial.Open(portConfig)
+	device, err := serial.Open(portConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	err = setNonblock(device)
+	if err != nil {
+		device.Close()
+		return nil, err
+	}
+
+	return device, nil
 }
